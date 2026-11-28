@@ -7,7 +7,7 @@ Hands-on AI engineering labs by Jason A. Minton, Ph.D. — connecting doctoral r
 | Lab | What it builds | Key patterns |
 |---|---|---|
 | [Lab 1 — RAG over a Dissertation](lab-1-rag-dissertation/) | A retrieval-augmented generation system over a PDF document, with citation tracking | Chunking, embeddings (sentence-transformers), vector store (ChromaDB), grounded prompting, source provenance |
-| [Lab 2 — GenAI Visual Analytics](lab-2-genai-visual-analytics/) | A Streamlit app that describes datasets, flags data-quality concerns, and turns plain-English questions into charts | pandas profiling, LLM tool use for structured output, Plotly rendering, AI-narrated captions, caching |
+| [Lab 2 — GenAI Visual Analytics](lab-2-genai-visual-analytics/) | A Streamlit app that describes datasets, flags data-quality concerns, and turns plain-English questions into charts | pandas profiling, LLM tool use for structured output, Plotly rendering, provenance-conditioned captions, caching |
 
 ## Quick start
 
@@ -28,7 +28,7 @@ pip install -r lab-2-genai-visual-analytics/requirements.txt
 
 Two principles run through both labs, and they come directly from the dissertation:
 
-**Grounding over fluency.** LLMs produce fluent, confident prose whether or not it is anchored to anything verifiable. Both labs engineer against this: Lab 1 restricts answers to retrieved passages and requires citations; Lab 2 forbids invented numbers in captions and surfaces the exact tool call behind every chart.
+**Grounding over fluency.** LLMs produce fluent, confident prose whether or not it is anchored to anything verifiable. Both labs engineer against this: Lab 1 restricts answers to retrieved passages and requires citations; Lab 2 forbids invented numbers in captions, surfaces the exact tool call behind every chart, and conditions each caption on a provenance record of what actually went into the calculation.
 
 **Measurement over assumption.** Data quality is conformance to data specifications (Talburt, 2015). Lab 2 measures conformance automatically at ingestion — missing values, impossible values, type inconsistencies, duplicates — and shows the user the results before any analysis begins, rather than leaving quality as an unexamined assumption.
 

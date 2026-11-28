@@ -1,6 +1,6 @@
 # GenAI Visual Analytics — Lab 2
 
-AA working Streamlit application that demonstrates LLM-augmented data exploration with deliberate data-quality awareness, grounded in doctoral research on data quality in Enterprise Architecture (Minton, 2025).
+A working Streamlit application that demonstrates LLM-augmented data exploration with deliberate data-quality awareness, grounded in doctoral research on data quality in Enterprise Architecture (Minton, 2025).
 
 ## What this lab demonstrates
 
@@ -12,11 +12,12 @@ Four current AI engineering patterns, end-to-end, in roughly 350 lines of Python
 
 3. **Natural-language-to-chart via tool use** — the user asks a plain-English question; the Anthropic API's tool-use feature lets the LLM pick exactly one chart type from a curated palette with structured arguments; Python then renders the chart deterministically. This is the modern alternative to having the LLM emit raw Python (unsafe) or raw JSON specs (brittle).
 
-4. **AI-narrated captions** — after a chart is rendered, the LLM writes a short explanation of what the chart is structured to reveal.
+4. **Captions conditioned on data quality** — after a chart is rendered, the caption is written from the values actually plotted *and* a provenance record computed in pandas: how many rows went into the calculation, how many were excluded and why, whether duplicates are double-counted, and whether group sizes are uneven. A chart built on 119 of 121 rows says so.
 
 ## What's in this folder
 
 - `app.py` — the full Streamlit application
+- `chart_provenance.py` — computes the verifiable facts behind each chart (rows used, rows excluded, unparseable values, duplicates, group balance) so captions can cite them
 - `sample_data.py` — generates a synthetic Washington water-monitoring dataset with seeded data-quality issues, so the lab runs self-contained
 - `GenAI-Visual-Analytics-Lab.ipynb` — a teaching notebook that builds the concepts piece by piece before assembling the app
 - `requirements.txt` — Python dependencies
@@ -30,8 +31,11 @@ The simplest path. Requires Python 3.10 or later.
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Provide your Anthropic API key
+# 2. Provide your Anthropic API key (either works)
 export ANTHROPIC_API_KEY=sk-ant-your-key-here
+#   ...or create .streamlit/secrets.toml containing:
+#   ANTHROPIC_API_KEY = "sk-ant-your-key-here"
+#   (that path is gitignored; preferred on Windows, where exports do not persist)
 
 # 3. Run the app
 streamlit run app.py
@@ -73,23 +77,13 @@ The flow is linear:
 
 5. **Ask a question in plain English** — for example, *"How does temperature vary across the basins?"* or *"Show me the distribution of pH."* The LLM picks a chart, renders it, and writes a caption.
 
-## Conversation framing
-
-When the moment arises in conversation (most likely something like *"can you show me something you've built recently"*), the things worth highlighting:
-
-- **Tool use, not code execution.** The LLM doesn't write Python that we run blindly — it picks from a curated chart palette with structured arguments, which is debuggable and safe.
-
-- **Data quality as a first-class citizen.** The app surfaces concerns before analysis, not after. This is the practical application of the dissertation's recommendation that organizations need to deliberately measure data quality.
-
-- **Caching at the right boundary.** Dataset descriptions and DQ concerns are cached per dataset signature, so they're computed once and reused across user interactions. This matters for cost and latency in production.
-
-- **Honest about limits.** The LLM can pick the wrong chart, misread a column type, or produce a caption that doesn't quite match what the chart shows. None of these is hidden; the app shows the tool call so the user can audit what happened.
-
 ## Extension ideas
 
 Ideas to extend this lab:
 
-- **Verification layer** — after the LLM picks a chart, programmatically verify that the referenced columns exist and have the expected types before rendering. Currently the rendering step will raise an error; a better version surfaces it more usefully.
+- **Verification layer** — after the LLM picks a chart, programmatically verify that the referenced columns exist and have the expected types before rendering. Currently the rendering step raises an error; a better version surfaces it more usefully.
+
+- **Statistical provenance** — the caption reports how a number was computed, but not whether differences between groups are meaningful. Five basin means spanning 0.06 mg/L invite a ranking the data cannot support. Reporting dispersion alongside the mean would close that gap.
 
 - **Multi-chart responses** — let the LLM call multiple chart tools for richer answers (e.g., a histogram plus a box plot).
 
