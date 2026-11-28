@@ -409,6 +409,7 @@ with st.sidebar:
         "Demonstrates LLM tool-use for chart selection, LLM-driven data-quality "
         "flagging, and AI-narrated visual analytics."
     )
+    st.caption(f"Model: {MODEL}")
 
 # Load the dataframe.
 if use_sample:
