@@ -45,7 +45,16 @@ st.set_page_config(
     layout="wide",
 )
 
-MODEL = "claude-sonnet-4-5"
+MODEL = "claude-sonnet-5-5"   # no date suffix; Sonnet 4.5 retired 2026-11-30
+
+# Claude Sonnet 5.5 runs adaptive thinking by default, at "high" effort on
+# the Claude API. These calls are short and don't benefit from up-front
+# thinking, and thinking tokens would eat into max_tokens. "disabled" is no
+# longer accepted, so between_tools is how you turn up-front thinking off.
+#
+# If your SDK rejects this parameter, set THINKING = {} and rely on the
+# raised max_tokens values below.
+THINKING = {"thinking": {"type": "between_tools"}}
 
 
 # ----------------------------------------------------------------------
@@ -211,6 +220,15 @@ def get_client() -> anthropic.Anthropic:
     return anthropic.Anthropic(api_key=key)
 
 
+def text_from(response) -> str:
+    """Join a response's text blocks, skipping thinking blocks.
+
+    With adaptive thinking on, content[0] is no longer reliably the text
+    block, so read by type rather than by position.
+    """
+    return "".join(b.text for b in response.content if b.type == "text").strip()
+
+
 def schema_summary(df: pd.DataFrame) -> str:
     """A compact schema description we can include in prompts."""
     lines = [f"Dataset has {len(df)} rows and {len(df.columns)} columns."]
@@ -226,7 +244,8 @@ def get_dataset_description(df_signature: str, schema_text: str, sample_csv: str
     client = get_client()
     response = client.messages.create(
         model=MODEL,
-        max_tokens=400,
+        max_tokens=800,
+        **THINKING,
         messages=[{
             "role": "user",
             "content": (
@@ -240,7 +259,7 @@ def get_dataset_description(df_signature: str, schema_text: str, sample_csv: str
             ),
         }],
     )
-    return response.content[0].text
+    return text_from(response)
 
 
 @st.cache_data(show_spinner=False)
@@ -249,7 +268,8 @@ def get_data_quality_concerns(df_signature: str, schema_text: str, profile_text:
     client = get_client()
     response = client.messages.create(
         model=MODEL,
-        max_tokens=800,
+        max_tokens=1500,
+        **THINKING,
         system=(
             "You are a data quality reviewer. Talburt (2015) defines data quality as "
             "conformance to data specifications. Your job is to surface concerns that a "
@@ -269,7 +289,7 @@ def get_data_quality_concerns(df_signature: str, schema_text: str, profile_text:
             ),
         }],
     )
-    raw = response.content[0].text.strip()
+    raw = text_from(response)
 
     # Strip code fences if the LLM added them.
     if raw.startswith("```"):
@@ -289,9 +309,12 @@ def analyze_question(question: str, df: pd.DataFrame, schema_text: str, concerns
     client = get_client()
 
     # Step 1: ask the model which chart to make.
+    # Note: no tool_choice. Sonnet 5.5 rejects forced tool use ({"type": "any"}
+    # or {"type": "tool"}) with a 400, so steering happens in the prompt.
     chart_response = client.messages.create(
         model=MODEL,
-        max_tokens=600,
+        max_tokens=1200,
+        **THINKING,
         tools=CHART_TOOLS,
         messages=[{
             "role": "user",
@@ -332,7 +355,8 @@ def analyze_question(question: str, df: pd.DataFrame, schema_text: str, concerns
     # Step 3: caption, grounded in real values and known defects.
     caption_response = client.messages.create(
         model=MODEL,
-        max_tokens=300,
+        max_tokens=600,
+        **THINKING,
         messages=[{
             "role": "user",
             "content": (
@@ -354,7 +378,7 @@ def analyze_question(question: str, df: pd.DataFrame, schema_text: str, concerns
 
     return {
         "figure": figure,
-        "caption": caption_response.content[0].text,
+        "caption": text_from(caption_response),
         "tool_name": tool_call.name,
         "tool_args": args,
         "provenance": provenance_block,

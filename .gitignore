@@ -22,3 +22,7 @@ env/
 *.pdf
 data/
 chroma_db/
+
+**/.streamlit/secrets.toml
+
+Claude outputs/
